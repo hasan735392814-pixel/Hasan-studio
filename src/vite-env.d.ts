@@ -1,0 +1,17 @@
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_SUPABASE_URL?: string;
+  readonly VITE_SUPABASE_ANON_KEY?: string;
+  readonly VITE_SITE_URL?: string;
+  readonly VITE_CONTACT_EMAIL?: string;
+  readonly VITE_GITHUB_URL?: string;
+  readonly VITE_LINKEDIN_URL?: string;
+  readonly VITE_DEVPOST_URL?: string;
+  readonly VITE_WHATSAPP_NUMBER?: string;
+  readonly VITE_TENSORPASS_SITE_KEY?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
