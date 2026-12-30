@@ -38,6 +38,7 @@ export type ClientSnapshot = {
   installUrl: string | null;
   webAccounts: WebAccountId[];
   handOverToApp: (() => Promise<void>) | null;
+  localAccess: 'granted' | 'denied' | 'prompt' | 'unknown';
 };
 
 export const SYSTEM_PROMPTS: Record<Locale, string> = {
@@ -97,6 +98,7 @@ function snapshotOf(client: AiConnect): ClientSnapshot {
   return {
     state: client.state,
     walletRouteKind: route.kind,
+    localAccess: client.localAccess,
     installUrl: route.kind === 'install' ? route.url : route.kind === 'iphoneSafari' ? route.appUrl : route.kind === 'iphoneBrowser' ? (route.safariUrl ?? route.appUrl) : null,
     webAccounts: [...client.webAccounts],
     handOverToApp: route.kind === 'androidApp' ? () => client.handOverToApp() : null,
@@ -117,13 +119,12 @@ export function useHasanAssistant(locale: Locale): HasanAssistant {
     if (!client) return;
     clientRef.current = client;
     setSnapshot(snapshotOf(client));
-    const unsubscribe = client.subscribe((state) => {
-      setSnapshot(snapshotOf(client));
-      if (state.status === 'error' && state.message) {
-        // surfaced through the snapshot; keep hook state consistent
-      }
-    });
-    return unsubscribe;
+    const unsubscribe = client.subscribe(() => setSnapshot(snapshotOf(client)));
+    const unsubscribeLocal = client.onLocalAccessChange(() => setSnapshot(snapshotOf(client)));
+    return () => {
+      unsubscribe();
+      unsubscribeLocal();
+    };
   }, []);
 
   const connect = useCallback(async () => {

@@ -40,6 +40,9 @@ interface Dict {
   retryConnection: string;
   connectionError: string;
   walletLockedNote: string;
+  webSignInNote: string;
+  appAccessDenied: string;
+  signInFailed: (reason: string) => string;
   configRequired: string;
   configRequiredHint: string;
   endpointMissing: string;
@@ -72,6 +75,9 @@ const COPY: Record<Locale, Dict> = {
     retryConnection: 'Retry connection',
     connectionError: 'Connection failed',
     walletLockedNote: 'Unlock the AI Wallet extension, then retry.',
+    webSignInNote: 'No app needed — sign in right here in Chrome. Your choice is remembered for next time.',
+    appAccessDenied: 'Chrome is blocked from reaching the TensorPass app. Allow it in Chrome site settings, or sign in below instead.',
+    signInFailed: (reason) => `Sign-in did not complete (${reason}). You can try again.`,
     configRequired: 'Assistant needs configuration',
     configRequiredHint:
       'The TensorPass site key (VITE_TENSORPASS_SITE_KEY) is not set for this deployment, so the AI provider cannot be reached. Add the key and reload to enable chatting.',
@@ -102,6 +108,9 @@ const COPY: Record<Locale, Dict> = {
     retryConnection: 'إعادة المحاولة',
     connectionError: 'فشل الاتصال',
     walletLockedNote: 'افتح قفل إضافة AI Wallet ثم أعد المحاولة.',
+    webSignInNote: 'لا حاجة للتطبيق — سجّل الدخول هنا في كروم مباشرة. سيُحفظ اختيارك للمرة القادمة.',
+    appAccessDenied: 'كروم محجوب عن الوصول إلى تطبيق TensorPass. اسمح به من إعدادات الموقع في كروم، أو سجّل الدخول أدناه بدلاً من ذلك.',
+    signInFailed: (reason) => `لم يكتمل تسجيل الدخول (${reason}). يمكنك المحاولة مرة أخرى.`,
     configRequired: 'المساعد يحتاج إلى إعداد',
     configRequiredHint:
       'مفتاح الموقع TensorPass (VITE_TENSORPASS_SITE_KEY) غير مُعدّ لهذا النشر، لذا لا يمكن الوصول إلى مزوّد الذكاء الاصطناعي. أضف المفتاح ثم أعد التحميل لتفعيل المحادثة.',
@@ -374,7 +383,12 @@ export function HasanAssistant({ locale }: HasanAssistantProps) {
               <>
                 {needsConnection && (
                   <div className="space-y-2.5 rounded-xl border border-navy-600/50 bg-navy-800/60 p-3.5">
-                    {state.status === 'noWallet' && <p className="text-xs text-amber-200">{dict.noWalletLabel}</p>}
+                    {state.status === 'noWallet' && state.signInFailure && (
+                      <p className="text-xs text-rose-300">{dict.signInFailed(state.signInFailure.message)}</p>
+                    )}
+                    {state.status === 'noWallet' && !state.signInFailure && (
+                      <p className="text-xs text-amber-200">{dict.noWalletLabel}</p>
+                    )}
                     {state.status === 'error' && (
                       <p className="text-xs text-rose-300">
                         {dict.connectionError}
@@ -383,14 +397,19 @@ export function HasanAssistant({ locale }: HasanAssistantProps) {
                     )}
                     {showWalletLocked && <p className="text-xs text-amber-200">{dict.walletLockedNote}</p>}
                     {snapshot.handOverToApp ? (
-                      <button
-                        type="button"
-                        onClick={() => void assistant.handOverToApp()}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-mint px-3 py-2.5 text-sm font-semibold text-navy-950 transition-transform hover:scale-[1.02]"
-                      >
-                        <Sparkles className="h-4 w-4" aria-hidden />
-                        {dict.useAppLabel}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void assistant.handOverToApp()}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-mint px-3 py-2.5 text-sm font-semibold text-navy-950 transition-transform hover:scale-[1.02]"
+                        >
+                          <Sparkles className="h-4 w-4" aria-hidden />
+                          {dict.useAppLabel}
+                        </button>
+                        {snapshot.localAccess === 'denied' && (
+                          <p className="text-xs text-amber-200">{dict.appAccessDenied}</p>
+                        )}
+                      </>
                     ) : snapshot.installUrl ? (
                       <a
                         href={snapshot.installUrl}
@@ -413,6 +432,7 @@ export function HasanAssistant({ locale }: HasanAssistantProps) {
                     )}
                     {snapshot.webAccounts.length > 0 && (
                       <div className="space-y-1.5 border-t border-navy-600/40 pt-2.5">
+                        <p className="text-[11px] leading-relaxed text-slate-400">{dict.webSignInNote}</p>
                         {snapshot.webAccounts.map((account) => (
                           <button
                             key={account}
