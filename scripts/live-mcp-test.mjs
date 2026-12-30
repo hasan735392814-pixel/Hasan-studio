@@ -21,6 +21,28 @@ function textOf(json) {
   return String(json?.result?.content?.[0]?.text ?? '');
 }
 
+// Browser preflight with the exact headers the in-page MCP transport sends.
+// The browser blocks the POST unless every request header is allow-listed.
+const SITE_ORIGIN = 'https://hasan-software-studio.bolt.host';
+const preflight = await fetch(BASE, {
+  method: 'OPTIONS',
+  headers: {
+    'Origin': SITE_ORIGIN,
+    'Access-Control-Request-Method': 'POST',
+    'Access-Control-Request-Headers': 'content-type, mcp-protocol-version, mcp-session-id, mcp-wire-codec',
+  },
+});
+const allowHeaders = (preflight.headers.get('access-control-allow-headers') ?? '').toLowerCase();
+const allowOrigin = preflight.headers.get('access-control-allow-origin') ?? '';
+const missingHeaders = ['mcp-protocol-version', 'mcp-session-id', 'mcp-wire-codec', 'content-type'].filter(
+  (h) => !allowHeaders.includes(h),
+);
+check(
+  'LIVE browser preflight allows MCP headers',
+  preflight.status === 200 && missingHeaders.length === 0 && (allowOrigin === '*' || allowOrigin === SITE_ORIGIN),
+  missingHeaders.length ? `missing: ${missingHeaders.join(',')}` : `origin=${allowOrigin}`,
+);
+
 // initialize
 const init = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'live-test', version: '1.0.0' } } });
 check('LIVE initialize', init.status === 200 && init.json?.result?.serverInfo?.name === 'hasan-portfolio', init.json?.result?.serverInfo?.name ?? `status=${init.status}`);
