@@ -18,7 +18,6 @@ import {
   SITE_KEY_CONFIGURED,
   useHasanAssistant,
 } from '@/lib/assistant/useHasanAssistant';
-import type { WebAccountId } from '@tensorpass/aiconnect';
 
 interface Dict {
   panelTitle: string;
@@ -102,7 +101,7 @@ const COPY: Record<Locale, Dict> = {
     signInWith: (a) => `المتابعة عبر ${a === 'openrouter' ? 'OpenRouter' : 'TensorPass'}`,
     retryConnection: 'إعادة المحاولة',
     connectionError: 'فشل الاتصال',
-    walletLockedNote: 'افتح قفل إضافة AI Wallet ثم أعد المحاولة.'}
+    walletLockedNote: 'افتح قفل إضافة AI Wallet ثم أعد المحاولة.',
     configRequired: 'المساعد يحتاج إلى إعداد',
     configRequiredHint:
       'مفتاح الموقع TensorPass (VITE_TENSORPASS_SITE_KEY) غير مُعدّ لهذا النشر، لذا لا يمكن الوصول إلى مزوّد الذكاء الاصطناعي. أضف المفتاح ثم أعد التحميل لتفعيل المحادثة.',
@@ -266,7 +265,10 @@ export function HasanAssistant({ locale }: HasanAssistantProps) {
     if (!SITE_KEY_CONFIGURED()) return { label: dict.configRequired, tone: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
     switch (state?.status) {
       case 'connected':
-        return { label: dict.connectedLabel, tone: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+        return {
+          label: state.providerName ? `${dict.connectedLabel} · ${state.providerName}` : dict.connectedLabel,
+          tone: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        };
       case 'connecting':
       case 'signingIn':
         return { label: dict.connectingLabel, tone: 'bg-mint/15 text-mint border-mint/30' };
@@ -403,20 +405,10 @@ export function HasanAssistant({ locale }: HasanAssistantProps) {
                       <button
                         type="button"
                         onClick={() => void assistant.connect()}
-                        disabled={state.status === 'connecting' || state.status === 'signingIn'}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-mint px-3 py-2.5 text-sm font-semibold text-navy-950 transition-transform hover:scale-[1.02] disabled:opacity-60"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-mint px-3 py-2.5 text-sm font-semibold text-navy-950 transition-transform hover:scale-[1.02]"
                       >
-                        {state.status === 'connecting' || state.status === 'signingIn' ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                            {dict.connectingLabel}
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-4 w-4" aria-hidden />
-                            {state.status === 'error' ? dict.retryConnection : dict.connectLabel}
-                          </>
-                        )}
+                        <Sparkles className="h-4 w-4" aria-hidden />
+                        {state.status === 'error' ? dict.retryConnection : dict.connectLabel}
                       </button>
                     )}
                     {snapshot.webAccounts.length > 0 && (
@@ -507,7 +499,7 @@ export function HasanAssistant({ locale }: HasanAssistantProps) {
               />
               <button
                 type="submit"
-                disabled={!SITE_KEY_CONFIGURED() || busy || draft.trim().length === 0}
+                disabled={!SITE_KEY_CONFIGURED() || busy || draft.trim().length === 0 || state?.status !== 'connected'}
                 aria-label={dict.sendLabel}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint text-navy-950 transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
               >
